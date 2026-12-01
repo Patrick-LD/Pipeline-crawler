@@ -1,0 +1,2 @@
+Experiment;Repetition;ServerFailureRate;MaxPages;MaxConcurrentRequests;ProcessingDelayMs;ProducerCount;ConsumerCount;QueueCapacity;Cancelled;ElapsedS;PagesPerSecond;MeanLatencyMs;MedianLatencyMs;P95LatencyMs;MaxQueueLength;ManagedMbBefore;ManagedMbAfter;PeakManagedMb;PeakWorkingSetMb;Scheduled;Fetched;FetchFailed;Written;Processed;ProcessingFailed;MeasuredFailureRate;CountersBalance
+long;1;0.05;50000;16;0;2;4;16;False;201.329;235.465;0.545;0.348;2.219;16;1.1;9.942;20.603;80.129;49968;47406;2562;47406;47406;0;0.051;True
