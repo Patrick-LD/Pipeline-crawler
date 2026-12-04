@@ -6,7 +6,7 @@ Solutionen `PipelineCrawler` har tre projekter på .NET 9.
 | --- | --- |
 | `MockServer` | Lokal hjemmeside, crawleren henter sider fra |
 | `Crawler.Pipeline` | Selve crawler-pipelinen: logiklaget (`Logic`) og datalaget (`Data`) |
-| `Crawler.Experiments` | Kørslen og brugerfladen: `Program.cs` og `ConsoleReporter` |
+| `Crawler.Experiments` | Måleprogrammet. Det har selv tre lag: `Logic`, `Data` og `Ui` |
 
 ## Hele forløbet
 
@@ -71,13 +71,28 @@ dotnet run --project src/MockServer -- --Mock:LatencyMs=100 --Mock:FailureRate=0
 
 Route-handleren gør ikke arbejdet selv. Den kalder `PageEndpoint.HandleAsync`. Endpointet kender kun de to interfaces, ikke at indholdet er HTML, eller at fejlen kommer fra `Random.Shared`.
 
-## Kørsel
+## Eksperimenter
 
-Fra solution-roden, mock-serveren først:
+`Crawler.Experiments` starter selv mock-serveren som en Release-proces, kører målingerne og gemmer rådata. `Crawler.Pipeline` og `MockServer` ændres ikke. Programmet har tre lag: `Logic` planlægger og måler, `Data` ejer processen og CSV-filerne, `Ui` skriver én statuslinje pr. kørsel. `Program.cs` kobler dem sammen.
+
+Fra solution-roden:
 
 ```powershell
-dotnet run --project src/MockServer
-dotnet run --project src/Crawler.Experiments
+dotnet run -c Release --project src/Crawler.Experiments -- skalering
+dotnet run -c Release --project src/Crawler.Experiments -- backpressure --reps 5
+dotnet run -c Release --project src/Crawler.Experiments -- fejl
+dotnet run -c Release --project src/Crawler.Experiments -- stabilitet --minutes 30
+dotnet run -c Release --project src/Crawler.Experiments -- alle --reps 5 --minutes 30
 ```
 
-Side 0 kan hentes på [http://localhost:5080/page/0](http://localhost:5080/page/0), mens serveren kører. Uden den har crawleren ingen sider at hente.
+`--reps` er antallet af gemte kørsler pr. opsætning (standard 5). Den første gyldige kørsel af hver opsætning er opvarmning og gemmes ikke. Fejler startsiden, kasseres forsøget og køres igen, både for opvarmning og for de gemte gentagelser. `--minutes` gælder kun stabilitet (standard 30). Stabilitet gemmer hvert crawl, også det første, så hukommelsen kan sammenlignes fra start. Serveren genstartes, når mock-indstillingerne skifter, og stoppes når gruppen er færdig, ved Ctrl+C og ved fejl.
+
+Rådata ligger i `results/<yyyy-MM-dd_HHmmss>/`. Mappen er ikke i `.gitignore`. Decimaltal skrives med punktum.
+
+| Fil | Indhold |
+| --- | --- |
+| `runs.csv` | Én linje pr. gemt kørsel. En kørsel, hvor startsiden fejlede, gemmes ikke og tælles i `forkastede_forsoeg`. Ellers: indstillinger, tid, tællere, `gennemstroemning`, `hent_pr_sekund`, latens, hukommelse, kølængde, `kontroller_ok` |
+| `latencies.csv` | Én linje pr. behandlet side. Skrives ikke for stabilitet |
+| `stability.csv` | Én linje pr. crawl, også når startsiden fejlede. `startside_fejlede` er true eller false |
+| `calibration.csv` | Én linje pr. gruppe: 50 svar med status 200, målt én ad gangen, med median, gennemsnit, minimum og maksimum |
+| `environment.txt` | Dato, OS, CPU-kerner, .NET-version, git-commit |
