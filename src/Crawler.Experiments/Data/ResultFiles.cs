@@ -23,21 +23,17 @@ public sealed class ResultFiles : IResultStore
     {
         Folder = folder;
         Directory.CreateDirectory(folder);
-        _runs = Path.Combine(folder, "runs.csv");
-        _latencies = Path.Combine(folder, "latencies.csv");
-        _stability = Path.Combine(folder, "stability.csv");
-        _calibration = Path.Combine(folder, "calibration.csv");
+        _runs = Create("runs.csv", "eksperiment,opsaetning,gentagelse,forkastede_forsoeg,tidspunkt,start_url,max_pages,max_concurrent_requests,producer_count,consumer_count,queue_capacity,request_timeout_s,processing_delay_ms,mock_latency_ms,mock_failure_rate,mock_page_count,mock_links_per_page,mock_page_size_bytes,samlet_tid_s,scheduled,fetched,fetch_failed,written,processed,processing_failed,gennemstroemning,hent_pr_sekund,latens_gns_ms,latens_median_ms,latens_p95_ms,latens_max_ms,hoejeste_hukommelse_mb,hukommelse_efter_gc_mb,hoejeste_koelaengde,kontroller_ok");
+        _latencies = Create("latencies.csv", "eksperiment,opsaetning,gentagelse,latens_ms");
+        _stability = Create("stability.csv", "crawl_nr,forloebet_s,crawl_s,hukommelse_efter_gc_mb,hoejeste_hukommelse_mb,scheduled,fetched,fetch_failed,written,processed,processing_failed,hoejeste_koelaengde,kontroller_ok,startside_fejlede,max_pages,max_concurrent_requests,processing_delay_ms,mock_failure_rate");
+        _calibration = Create("calibration.csv", "eksperiment,mock_latency_ms,mock_failure_rate,median_ms,gns_ms,min_ms,max_ms");
+    }
 
-        File.WriteAllText(_runs,
-            "eksperiment,opsaetning,gentagelse,forkastede_forsoeg,tidspunkt,start_url,max_pages,max_concurrent_requests,producer_count,consumer_count,queue_capacity,request_timeout_s,processing_delay_ms,mock_latency_ms,mock_failure_rate,mock_page_count,mock_links_per_page,mock_page_size_bytes,samlet_tid_s,scheduled,fetched,fetch_failed,written,processed,processing_failed,gennemstroemning,hent_pr_sekund,latens_gns_ms,latens_median_ms,latens_p95_ms,latens_max_ms,hoejeste_hukommelse_mb,hukommelse_efter_gc_mb,hoejeste_koelaengde,kontroller_ok" + Environment.NewLine,
-            Utf8);
-        File.WriteAllText(_latencies, "eksperiment,opsaetning,gentagelse,latens_ms" + Environment.NewLine, Utf8);
-        File.WriteAllText(_stability,
-            "crawl_nr,forloebet_s,crawl_s,hukommelse_efter_gc_mb,hoejeste_hukommelse_mb,scheduled,fetched,fetch_failed,written,processed,processing_failed,hoejeste_koelaengde,kontroller_ok,startside_fejlede,max_pages,max_concurrent_requests,processing_delay_ms,mock_failure_rate" + Environment.NewLine,
-            Utf8);
-        File.WriteAllText(_calibration,
-            "eksperiment,mock_latency_ms,mock_failure_rate,median_ms,gns_ms,min_ms,max_ms" + Environment.NewLine,
-            Utf8);
+    private string Create(string name, string header)
+    {
+        var path = Path.Combine(Folder, name);
+        File.WriteAllText(path, header + Environment.NewLine, Utf8);
+        return path;
     }
 
     public void WriteEnvironment(string solutionRoot)

@@ -23,11 +23,7 @@ public sealed class MockLatencyProbe : IServerCalibrator
                 samples.Add(clock.Elapsed.TotalMilliseconds);
         }
 
-        if (samples.Count == 0)
-            return new Calibration(experiment, mock, 0, 0, 0, 0);
-
-        var values = samples.ToArray();
-        var stats = LatencyStats.From(values);
-        return new Calibration(experiment, mock, stats.MedianMs, stats.MeanMs, values.Min(), stats.MaxMs);
+        var stats = LatencyStats.From(samples.ToArray());
+        return new Calibration(experiment, mock, stats.MedianMs, stats.MeanMs, stats.MinMs, stats.MaxMs);
     }
 }

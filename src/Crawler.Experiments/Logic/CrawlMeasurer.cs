@@ -49,13 +49,9 @@ public sealed class CrawlMeasurer(IPageFetcherFactory fetchers) : ICrawlMeasurer
             counters.Processed,
             counters.ProcessingFailed,
             counters.MaxQueueLength,
-            elapsed > 0 ? counters.Processed / elapsed : 0,
             LatencyStats.From(samples),
             peakBytes / BytesPerMb,
             afterBytes / BytesPerMb,
-            counters.Scheduled == counters.Fetched + counters.FetchFailed
-                && counters.Fetched == counters.Written
-                && counters.Written == counters.Processed,
             samples);
     }
 

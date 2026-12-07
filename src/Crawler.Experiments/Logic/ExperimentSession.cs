@@ -6,29 +6,22 @@ public sealed class ExperimentSession(ICrawlMeasurer measurer, IMockServer serve
 {
     public async Task RunAsync(IReadOnlyList<ExperimentGroup> groups, int repetitions, double minutes, CancellationToken ct)
     {
-        try
+        foreach (var group in groups)
         {
-            foreach (var group in groups)
+            try
             {
-                try
-                {
-                    if (group.IsStability)
-                        await RunStabilityAsync(group.Setups[0], minutes, ct);
-                    else
-                        await RunMeasuredAsync(group.Setups, repetitions, ct);
-                }
-                finally
-                {
-                    server.Stop();
-                }
-
-                if (ct.IsCancellationRequested)
-                    break;
+                if (group.IsStability)
+                    await RunStabilityAsync(group.Setups[0], minutes, ct);
+                else
+                    await RunMeasuredAsync(group.Setups, repetitions, ct);
             }
-        }
-        finally
-        {
-            server.Stop();
+            finally
+            {
+                server.Stop();
+            }
+
+            if (ct.IsCancellationRequested)
+                break;
         }
     }
 
@@ -85,11 +78,9 @@ public sealed class ExperimentSession(ICrawlMeasurer measurer, IMockServer serve
         log.Info($"{setup.Experiment} {setup.Name} opvarmning");
         while (true)
         {
-            ct.ThrowIfCancellationRequested();
-            var measured = await measurer.MeasureAsync(setup, ct);
-            if (ct.IsCancellationRequested)
+            var measured = await TakeAsync(setup, ct);
+            if (measured is null)
                 return false;
-            EnsureServerAlive();
             CollectBetweenRuns();
             if (!measured.StartPageFailed)
                 return true;
@@ -103,17 +94,25 @@ public sealed class ExperimentSession(ICrawlMeasurer measurer, IMockServer serve
         var discarded = 0;
         while (true)
         {
-            ct.ThrowIfCancellationRequested();
-            var measured = await measurer.MeasureAsync(setup, ct);
-            if (ct.IsCancellationRequested)
+            var measured = await TakeAsync(setup, ct);
+            if (measured is null)
                 return (null, discarded);
-            EnsureServerAlive();
             if (!measured.StartPageFailed)
                 return (measured, discarded);
             discarded++;
             log.Discarded(setup.Experiment, setup.Name, attempt);
             CollectBetweenRuns();
         }
+    }
+
+    private async Task<Measurement?> TakeAsync(CrawlSetup setup, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var measured = await measurer.MeasureAsync(setup, ct);
+        if (ct.IsCancellationRequested)
+            return null;
+        EnsureServerAlive();
+        return measured;
     }
 
     private async Task CalibrateAsync(CrawlSetup setup, CancellationToken ct)

@@ -40,7 +40,7 @@ GET /page/{id}
 
 Linkene er tomme `<a>`-tags. Antallet styres af `LinksPerPage`. Hvert link peger på `/page/` plus et tal mellem 0 og `PageCount - 1`.
 
-Tilfældigheden er seedet med side-id'et (`new Random(id)`). Side 42 giver derfor de samme links, hver gang den genereres med de samme indstillinger. Grafen af links ændrer sig ikke mellem kørsler. Fejlene i `RandomFailurePolicy` bruger derimod `Random.Shared` og er ikke seedet, så 503-svar ikke kan gentages fra side-id'et.
+Tilfældigheden er seedet med side-id'et (`new Random(id)`). Side 42 giver derfor de samme links, hver gang den genereres med de samme indstillinger. Grafen af links ændrer sig ikke mellem kørsler. 503-svar trækkes med `Random.Shared` og er ikke seedet, så de kan ikke gentages fra side-id'et.
 
 `PageSizeBytes` er ikke den færdige sides længde. Generatoren trækker link-tekstens længde fra `PageSizeBytes` og fylder resten med tegnet `x` inde i et `<p>`. Er link-teksten allerede længere end `PageSizeBytes`, udelades fyldet. HTML-skallen ligger oven i, så det færdige svar er længere end `PageSizeBytes`.
 
@@ -62,14 +62,13 @@ De samme værdier kan overrides fra kommandolinjen, fordi ASP.NET Core binder `-
 dotnet run --project src/MockServer -- --Mock:LatencyMs=100 --Mock:FailureRate=0.05
 ```
 
-`src/MockServer/Program.cs` er det eneste sted, der vælger de konkrete klasser. Den læser `Mock`, validerer, og registrerer én delt instans af hver samarbejdspartner:
+`src/MockServer/Program.cs` læser `Mock`, validerer, og sætter route-handleren op:
 
 - `MockSettings` — tallene og reglen for, om et id findes.
-- `HtmlPageGenerator` bag `IPageGenerator` — laver HTML for et id.
-- `RandomFailurePolicy` bag `IFailurePolicy` — svarer ja eller nej til, om dette kald skal være 503.
-- `PageEndpoint` — tager imod route-kaldet og kører rækkefølgen vent, 404, 503, HTML.
+- `HtmlPageGenerator` — laver HTML for et id.
+- `PageEndpoint` — kører rækkefølgen vent, 404, 503, HTML. 503 afgøres med `Random.Shared`.
 
-Route-handleren gør ikke arbejdet selv. Den kalder `PageEndpoint.HandleAsync`. Endpointet kender kun de to interfaces, ikke at indholdet er HTML, eller at fejlen kommer fra `Random.Shared`.
+Route-handleren kalder `PageEndpoint.HandleAsync`.
 
 ## Eksperimenter
 

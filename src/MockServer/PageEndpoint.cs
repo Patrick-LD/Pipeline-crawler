@@ -1,7 +1,7 @@
 namespace MockServer;
 
-// GRASP Controller: modtager forespørgslen og uddelegerer til de klasser, der ejer hvert ansvar.
-public sealed class PageEndpoint(MockSettings settings, IPageGenerator pages, IFailurePolicy failures)
+// Rækkefølgen er fast: vent, 404, 503, HTML.
+public sealed class PageEndpoint(MockSettings settings, HtmlPageGenerator pages)
 {
     public async Task<IResult> HandleAsync(int id)
     {
@@ -10,7 +10,7 @@ public sealed class PageEndpoint(MockSettings settings, IPageGenerator pages, IF
         if (!settings.PageExists(id))
             return Results.NotFound();
 
-        if (failures.ShouldFail())
+        if (Random.Shared.NextDouble() < settings.FailureRate)
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
 
         return Results.Content(pages.Generate(id), "text/html");

@@ -10,16 +10,16 @@ public sealed record CrawlSetup(string Experiment, string Name, CrawlerConfig Pi
 public sealed record ExperimentGroup(string Name, IReadOnlyList<CrawlSetup> Setups, bool IsStability);
 
 // Information Expert: latens-tallene beregnes her, ikke i CSV-laget.
-public readonly record struct LatencyStats(double MeanMs, double MedianMs, double P95Ms, double MaxMs)
+public readonly record struct LatencyStats(double MeanMs, double MedianMs, double P95Ms, double MaxMs, double MinMs)
 {
     public static LatencyStats From(double[] values)
     {
         if (values.Length == 0)
-            return new(0, 0, 0, 0);
+            return new(0, 0, 0, 0, 0);
 
         var sorted = (double[])values.Clone();
         Array.Sort(sorted);
-        return new(sorted.Average(), Percentile(sorted, 0.50), Percentile(sorted, 0.95), sorted[^1]);
+        return new(sorted.Average(), Percentile(sorted, 0.50), Percentile(sorted, 0.95), sorted[^1], sorted[0]);
     }
 
     // Nearest-rank: den mindste værdi, som p af målingerne er mindre end eller lig med.
@@ -43,15 +43,20 @@ public sealed record Measurement(
     int Processed,
     int ProcessingFailed,
     int MaxQueueLength,
-    double PagesPerSecond,
     LatencyStats Latency,
     double PeakMemoryMb,
     double MemoryAfterGcMb,
-    bool ChecksOk,
     double[] LatenciesMs)
 {
-    // Hent pr. sekund tæller også de kald, der fik fejl. Gennemstrømning tæller kun behandlede sider.
+    // Gennemstrømning tæller behandlede sider. Hent pr. sekund tæller også de kald, der fik fejl.
+    public double PagesPerSecond => ElapsedSeconds > 0 ? Processed / ElapsedSeconds : 0;
+
     public double FetchesPerSecond => ElapsedSeconds > 0 ? (Fetched + FetchFailed) / ElapsedSeconds : 0;
+
+    public bool ChecksOk =>
+        Scheduled == Fetched + FetchFailed
+        && Fetched == Written
+        && Written == Processed;
 
     // Startsiden fik 503, så der aldrig blev fundet links. Pipelinen prøver ikke igen.
     public bool StartPageFailed => Scheduled == 1 && FetchFailed == 1;

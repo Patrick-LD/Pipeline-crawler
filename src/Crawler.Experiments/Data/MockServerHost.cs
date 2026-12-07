@@ -84,16 +84,7 @@ public sealed class MockServerHost(string solutionRoot) : IMockServer, IDisposab
         if (_built)
             return;
 
-        var psi = new ProcessStartInfo("dotnet", $"build {Quote(_project)} -c Release --nologo")
-        {
-            WorkingDirectory = solutionRoot,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-
-        using var process = Process.Start(psi) ?? throw new InvalidOperationException("Kunne ikke starte dotnet build.");
+        using var process = StartDotnet($"build {Quote(_project)} -c Release --nologo", "Kunne ikke starte dotnet build.", listen: false);
         var output = process.StandardOutput.ReadToEndAsync(ct);
         var error = process.StandardError.ReadToEndAsync(ct);
         try
@@ -125,17 +116,7 @@ public sealed class MockServerHost(string solutionRoot) : IMockServer, IDisposab
             $"--Mock:LinksPerPage={config.LinksPerPage}",
             $"--Mock:PageSizeBytes={config.PageSizeBytes}");
 
-        var psi = new ProcessStartInfo("dotnet", arguments)
-        {
-            WorkingDirectory = solutionRoot,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-        psi.Environment["ASPNETCORE_URLS"] = "http://localhost:5080";
-
-        var process = Process.Start(psi) ?? throw new InvalidOperationException("Kunne ikke starte mock-serveren.");
+        var process = StartDotnet(arguments, "Kunne ikke starte mock-serveren.", listen: true);
         process.OutputDataReceived += (_, e) => Remember(e.Data);
         process.ErrorDataReceived += (_, e) => Remember(e.Data);
         process.BeginOutputReadLine();
@@ -191,6 +172,21 @@ public sealed class MockServerHost(string solutionRoot) : IMockServer, IDisposab
     {
         lock (_tail)
             return _tail.ToString();
+    }
+
+    private Process StartDotnet(string arguments, string missingMessage, bool listen)
+    {
+        var psi = new ProcessStartInfo("dotnet", arguments)
+        {
+            WorkingDirectory = solutionRoot,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        if (listen)
+            psi.Environment["ASPNETCORE_URLS"] = "http://localhost:5080";
+        return Process.Start(psi) ?? throw new InvalidOperationException(missingMessage);
     }
 
     private static void Kill(Process? process)

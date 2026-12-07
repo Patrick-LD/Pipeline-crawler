@@ -105,18 +105,9 @@ Ved Ctrl+C udskrives i stedet de to huller, annulleringen efterlader: planlagte 
 
 `PageProcessor` leder efter `<title>…</title>`, fjerner HTML-tags og tæller de ord, der er tilbage. Mock-siderne har ingen titel, og fyldet er én lang række `x` uden mellemrum, så titlen er tom og ordtallet er lavt. Returværdien, en `PageSummary`, bliver ikke gemt. `ProcessingDelayMs` lægger en ventetid foran det arbejde, så sidekøen kan nå at blive fuld. Med 0 sker der ingen ventetid.
 
-## Målinger (uge 4)
+## Målinger
 
-`Program.cs` har tre tilstande. Det andet argument er mock-serverens `FailureRate`. Det gemmes kun i rådata, så den målte fejlrate kan sammenlignes med serverens.
-
-```powershell
-dotnet run --project src/Crawler.Experiments                 # én kørsel med udskrift
-dotnet run --project src/Crawler.Experiments -- matrix 0     # samtidighed 1-64 x behandlingstid 0/5/20 ms, 3 gentagelser, 1000 sider
-dotnet run --project src/MockServer -- --Mock:PageCount=50000 --Mock:FailureRate=0.05
-dotnet run --project src/Crawler.Experiments -- long 0.05    # 50000 sider, 16 samtidige: stabilitet og hukommelse over tid
-```
-
-`ExperimentRunner` (logik) opretter en ny pipeline pr. kørsel, lytter på `PageProcessed` og måler samlet tid, latens (gennemsnit, median, p95) og hukommelse hvert halve sekund. Før målingerne laves en opvarmningskørsel, der ikke gemmes. `CsvResultStore` (data) skriver to filer i `results/<dato>_<tilstand>/`: `runs.csv` med én linje pr. kørsel og `samples.csv` med målepunkterne over tid. Filerne bruger semikolon og punktum som decimaltegn.
+Målingerne kører i `src/Crawler.Experiments`. Kommandoer, opvarmning og CSV-filerne står i `KODE.md`. Pipelinen skriver ikke selv filer.
 
 ## Den del der er nem at misforstå
 

@@ -4,18 +4,10 @@
 using MockServer;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Composition root (Creator / Low Coupling): kun her kobles de konkrete klasser sammen.
 var settings = builder.Configuration.GetSection("Mock").Get<MockSettings>() ?? new MockSettings();
 settings.Validate();
 
-builder.Services.AddSingleton(settings);
-builder.Services.AddSingleton<IPageGenerator, HtmlPageGenerator>();
-builder.Services.AddSingleton<IFailurePolicy, RandomFailurePolicy>();
-builder.Services.AddSingleton<PageEndpoint>();
-
+var endpoint = new PageEndpoint(settings, new HtmlPageGenerator(settings));
 var app = builder.Build();
-
-app.MapGet("/page/{id:int}", (int id, PageEndpoint endpoint) => endpoint.HandleAsync(id));
-
+app.MapGet("/page/{id:int}", (int id) => endpoint.HandleAsync(id));
 app.Run();
